@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<title>Günlük Planlayıcı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Gündəlik planlayıcı: həftənin hər günü üçün istənilən tapşırıqlarını yazıb siyahı şəklində saxlayan, tamamladıqca üzərinə işarə qoyub qeyd edə bildiyin sadə checklist tətbiqi. Dəftər səhifəsi görünüşündə, sətirli fon və gün sekmələri var, həm telefon, həm kompüter ekranına uyğundur. Digər adları: to-do list, tapşırıq izləyici, gündəlik cədvəl.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f1;
+    --line: #d9ddd3;
+    --margin: #d98b84;
+    --ink: #1f2a44;
+    --muted: #767f70;
+    --accent: #2a4d8f;
+    --done: #3f8a5c;
+    --card: #ffffff;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1d1a; --line: #32352f; --margin: #a85c56; --ink: #eef0e8;
+      --muted: #9aa294; --accent: #89a9e6; --done: #6fbf8c; --card: #24261f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1d1a; --line: #32352f; --margin: #a85c56; --ink: #eef0e8;
+    --muted: #9aa294; --accent: #89a9e6; --done: #6fbf8c; --card: #24261f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0; min-height: 100%;
+    background: var(--bg);
+    background-image: repeating-linear-gradient(to bottom, transparent, transparent 35px, var(--line) 35px, var(--line) 36px);
+    background-position: 0 92px;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 28px 20px 20px 34px; position: relative; }
+  .wrap::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 22px; width: 2px;
+    background: var(--margin); opacity: .55;
+  }
+  h1 { font-family: "Fraunces", serif; font-weight: 600; font-size: 1.7rem; margin: 0 0 2px; }
+  .tabs { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; background: none; border: none; font: inherit; font-size: .92rem; color: var(--muted); padding: 4px 2px 8px; border-bottom: 2px solid transparent; cursor: pointer; }
+  .tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .addrow { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .addrow input { flex: 1; border: none; background: none; font: inherit; font-size: 1rem; color: var(--ink); padding: 6px 2px; outline: none; }
+  .addrow input::placeholder { color: var(--muted); }
+  .addrow button { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--accent); background: none; color: var(--accent); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+  .addrow button:active { transform: scale(0.94); }
+  ul.tasks { list-style: none; margin: 10px 0 0; padding: 0; }
+  ul.tasks li { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 2px; }
+  .check { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); background: none; cursor: pointer; position: relative; padding: 0; }
+  .check.done { border-color: var(--done); background: var(--done); }
+  .check.done::after { content: ""; position: absolute; left: 5px; top: 2px; width: 5px; height: 9px; border-right: 2px solid var(--card); border-bottom: 2px solid var(--card); transform: rotate(40deg); }
+  .task-text { flex: 1; font-size: .98rem; }
+  .task-text.done { color: var(--muted); text-decoration: line-through; }
+  .del { flex: 0 0 auto; background: none; border: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px; opacity: .6; }
+  .empty { font-family: "Fraunces", serif; font-style: italic; color: var(--muted); font-size: .95rem; margin-top: 18px; }
+  .toast { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; background: var(--ink); color: var(--card); font-size: .8rem; padding: 6px 14px; border-radius: 20px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: .92; }
+  .toast.warn { background: #b23a3a; color: #fff; }
+  @media (min-width: 680px) {
+    body { background-position: 0 110px; }
+    .wrap { max-width: 760px; margin: 0; padding: 48px 40px 40px 64px; }
+    .wrap::before { left: 40px; }
+    h1 { font-size: 2.1rem; }
+    .tabs { flex-wrap: wrap; overflow-x: visible; gap: 26px; }
+    .addrow input { font-size: 1.05rem; }
+    .task-text { font-size: 1.03rem; }
+  }
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+  <h1>Günlük Planlayıcı</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="addrow">
+    <input id="input" type="text" maxlength="80">
+    <button id="addBtn" aria-label="Əlavə et">+</button>
+  </div>
+  <ul class="tasks" id="list"></ul>
+  <p class="empty" id="empty" style="display:none;">Bu gün üçün hələ heç nə yazılmayıb.</p>
+</div>
+<script>
+(function(){
+  var DAYS = [
+    {key:"be", label:"B.E"},
+    {key:"ca1", label:"Ç.A"},
+    {key:"cer", label:"Çərş"},
+    {key:"ca2", label:"C.A"},
+    {key:"cum", label:"Cümə"},
+    {key:"sen", label:"Şənbə"},
+    {key:"baz", label:"Bazar"}
+  ];
+  var jsDay = new Date().getDay();
+  var todayIndex = jsDay === 0 ? 6 : jsDay - 1;
+  var current = todayIndex;
+
+  var tabsEl = document.getElementById('tabs');
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var input = document.getElementById('input');
+  var addBtn = document.getElementById('addBtn');
+  var toastEl = document.getElementById('toast');
+  var toastTimer;
+  function showToast(msg, warn){
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show' + (warn ? ' warn' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1400);
+  }
+
+  function storageKey(i){ return 'planner:' + DAYS[i].key; }
+
+  function load(i){
+    try { var raw = localStorage.getItem(storageKey(i)); return raw ? JSON.parse(raw) : []; }
+    catch(e) { return []; }
+  }
+  function save(i, tasks){
+    try {
+      localStorage.setItem(storageKey(i), JSON.stringify(tasks));
+      showToast('Saxlanıldı');
+    } catch(e) {
+      showToast('Yadda saxlanılmadı', true);
+    }
+  }
+
+  function renderTabs(){
+    tabsEl.innerHTML = '';
+    DAYS.forEach(function(d, i){
+      var b = document.createElement('button');
+      b.className = 'tab' + (i === current ? ' active' : '');
+      b.textContent = d.label;
+      b.addEventListener('click', function(){ current = i; renderTabs(); renderList(); });
+      tabsEl.appendChild(b);
+    });
+  }
+
+  function renderList(){
+    var tasks = load(current);
+    listEl.innerHTML = '';
+    emptyEl.style.display = tasks.length ? 'none' : 'block';
+    tasks.forEach(function(t){
+      var li = document.createElement('li');
+
+      var check = document.createElement('button');
+      check.className = 'check' + (t.done ? ' done' : '');
+      check.setAttribute('aria-label', t.done ? 'Tamamlandı' : 'Tamamlanmadı');
+      check.addEventListener('click', function(){
+        t.done = !t.done;
+        save(current, tasks);
+        renderList();
+      });
+
+      var span = document.createElement('span');
+      span.className = 'task-text' + (t.done ? ' done' : '');
+      span.textContent = t.text;
+
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.setAttribute('aria-label', 'Sil');
+      del.textContent = '×';
+      del.addEventListener('click', function(){
+        tasks = tasks.filter(function(x){ return x.id !== t.id; });
+        save(current, tasks);
+        renderList();
+      });
+
+      li.appendChild(check);
+      li.appendChild(span);
+      li.appendChild(del);
+      listEl.appendChild(li);
+    });
+  }
+
+  function addTask(){
+    var val = input.value.trim();
+    if (!val) return;
+    var tasks = load(current);
+    tasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), text: val, done: false });
+    save(current, tasks);
+    input.value = '';
+    renderList();
+  }
+
+  addBtn.addEventListener('click', addTask);
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter') addTask(); });
+
+  renderTabs();
+  renderList();
+})();
+</script>
+</body>
+</html>
